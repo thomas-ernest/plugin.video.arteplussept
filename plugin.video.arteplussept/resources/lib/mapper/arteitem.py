@@ -65,7 +65,14 @@ class ArteVideoItem(ArteItem):
         })
 
         tag = li.getVideoInfoTag()
-        plot = self.json_dict.get('shortDescription') or self.json_dict.get('fullDescription') or ""
+        # Map description from Arte TV API Player or Config endpoints.
+        # to display info in menu and playback screens.
+        plot = (
+            self.json_dict.get('shortDescription')
+            or self.json_dict.get('fullDescription')
+            or self.json_dict.get('description')
+            or ""
+        )
         availability_desc = self._get_availability_description()
         if availability_desc is not None:
             plot += f"\n\n{availability_desc}"
@@ -342,7 +349,10 @@ class ArteTvVideoItem(ArteVideoItem):
         if airdate and expiredate:
             addon = xbmcaddon.Addon()
             date_format = xbmc.getRegion('dateshort')
-            ret = addon.getLocalizedString(30067).format(begin_date=airdate.strftime(date_format), end_date=expiredate.strftime(date_format))
+            ret = addon.getLocalizedString(30067).format(
+                begin_date=airdate.strftime(date_format),
+                end_date=expiredate.strftime(date_format)
+            )
         return ret
 
     def _parse_date_artetv(self, datestr):
@@ -353,6 +363,9 @@ class ArteTvVideoItem(ArteVideoItem):
         """
         date = None
         try:
+            # Older Kodi Python versions may not accept the ISO 8601 UTC "Z" suffix.
+            if isinstance(datestr, str) and datestr.endswith("Z"):
+                datestr = datestr[:-1] + "+00:00"
             date = datetime.datetime.fromisoformat(datestr)
         except (TypeError, ValueError) as e:
             xbmc.log(f"arteitem._parse_date_artetv: failed to parse date '{datestr}': {e}",
